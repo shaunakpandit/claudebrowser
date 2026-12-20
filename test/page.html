@@ -1,0 +1,17 @@
+<!doctype html>
+<title>Test page</title>
+<h1>Hello</h1>
+<p id="out">none</p>
+<form onsubmit="event.preventDefault(); document.getElementById('out').textContent = 'submitted:' + this.query.value">
+  <label>Name <input id="name" name="query"></label>
+  <button type="button" onclick="document.getElementById('out').textContent = 'clicked:' + document.getElementById('name').value">Go</button>
+</form>
+<a href="/next.html">a link</a>
+<input type="checkbox" checked aria-label="agree">
+<ul><li>one</li><li>two</li></ul>
+<button type="button" onclick="document.body.insertAdjacentHTML('beforeend', '<label>Password <input type=password></label>')">Sign in</button>
+<script>
+  setTimeout(() => document.body.insertAdjacentHTML('beforeend', '<p class="late">arrived late</p>'), 1500);
+  // A hostile page must not break snap, which runs in the content-script realm.
+  window.getComputedStyle = () => { throw new Error('hijacked'); };
+</script>
