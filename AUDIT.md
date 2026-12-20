@@ -36,47 +36,15 @@ Automatic autofill in Pass stays as you have it, by your choice. Anything Pass f
 | 4 | `allowUnsandboxedCommands = false` | `claudeCode.nix` | `excludedCommands` is the only way out. |
 | 5 | lw isn't in `permissions.allow`, and `autoAllowBashIfSandboxed = false` | `claudeCode.nix` | Every call prompts. In plan mode, the default, nothing runs. |
 
-## Suggested nixus changes (not applied)
+## nixus changes (branch `claudebrowser`, commit 479bb93)
 
-`flake.nix`: add this repo as an input. Locking it is your step.
+- `flake.nix`: the `claudebrowser` input (`github:shaunakpandit/claudebrowser`, nixpkgs follows nixus).
+- `home/claudebrowser.nix`, imported by `home/profiles/desktop.nix` (d4080, t14):
+  - LibreWolf: `nativeMessagingHosts`, `policies = lib.policies`, the extension in `profiles.void`, and `xpinstall.signatures.required = false`.
+  - Claude Code: the `lw` package, `Bash(lw:*)` in `permissions.allow`, `lw *` in `sandbox.excludedCommands`, and a CLAUDE.md line that points at this repo's LIBREWOLF.md in the store.
+- `home/shell/claudeCode.nix`: the profile and token directories below added to `secretDirectories`.
 
-```nix
-claudebrowser = {
-  url = "git+file:///home/void/dev/claudebrowser"; # or its GitHub URL once pushed
-  inputs.nixpkgs.follows = "nixpkgs";
-};
-```
-
-`home/librewolf.nix`:
-
-```nix
-programs.librewolf = {
-  nativeMessagingHosts = [ inputs.claudebrowser.packages.${pkgs.stdenv.hostPlatform.system}.host ];
-  # Blocks the extension from Proton's sites; browser-enforced.
-  policies = inputs.claudebrowser.lib.policies;
-  profiles.void = {
-    extensions.packages = [ inputs.claudebrowser.packages.${pkgs.stdenv.hostPlatform.system}.extension ];
-    # The claudebrowser extension is unsigned.
-    settings."xpinstall.signatures.required" = false;
-  };
-};
-```
-
-`extensions.force = true` is already set, and `extensions.autoDisableScopes = 0` is already in the profile settings.
-
-`home/shell/claudeCode.nix`:
-
-```nix
-home.packages = [ inputs.claudebrowser.packages.${pkgs.stdenv.hostPlatform.system}.lw ];
-programs.claude-code.settings = {
-  permissions.allow = [ "Bash(lw:*)" ];
-  sandbox.excludedCommands = [ "lw *" ];
-};
-```
-
-Global CLAUDE.md, following the agent-browser line in `home/work/claude.nix`:
-
-> `lw` drives the user's LibreWolf (see LIBREWOLF.md in ~/dev/claudebrowser). It runs outside the sandbox only when the command is exactly one bare call. Run it alone: no `cd … &&`, pipes, `;`, `&&`, redirects or env prefixes.
+To finish: commit and push this repo, then in nixus run `nix flake lock` (adds only the new input) and rebuild.
 
 ## Risks
 
@@ -95,7 +63,7 @@ Sandbox reads use a deny list (`denyRead = secretDirectories`). Everything else 
 
 I only listed directory names and did not read any of these files.
 
-Suggested additions to `secretDirectories` in `claudeCode.nix`. lw doesn't read any of them, so none of this breaks it:
+Added to `secretDirectories` in `claudeCode.nix` on the nixus branch. lw doesn't read any of them, so none of this breaks it. `~/.zsh_history` is left out: it's a file, and the `Read(…/**)` rules built from that list only match directory contents.
 
 ```nix
 "~/.librewolf"
@@ -108,7 +76,6 @@ Suggested additions to `secretDirectories` in `claudeCode.nix`. lw doesn't read 
 "~/.config/evolution"
 "~/.config/goa-1.0"
 "~/.config/kdeconnect"
-"~/.zsh_history"
 ```
 
 The rest is as intended. Write access is limited to the project, nixus and temp. Network goes through the filtering proxy. The `nix` flag deny list carries its own `shortcut:` note. The git rewrite denies use prefix patterns, and their comment already names the gap (`git push -uf`).
